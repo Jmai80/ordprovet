@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORDPROVET — högskoleprovets ordförståelse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F2EDE1; --paper-2:#FBF8F0; --ink:#20201B; --ink-soft:#5A564C;
+    --line:#DCD5C5; --line-2:#C7BFAB;
+    --indigo:#353394; --indigo-deep:#26245F;
+    --gold:#C49A33; --gold-deep:#A07E22;
+    --green:#2F7A57; --green-soft:#E5F0E9;
+    --rust:#BC472E; --rust-soft:#F7E7E1;
+    --shadow:0 1px 0 rgba(0,0,0,.04), 0 18px 40px -28px rgba(38,36,95,.45);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    color:var(--ink);
+    background:var(--paper);
+    background-image:
+      radial-gradient(120% 80% at 50% -10%, rgba(255,255,255,.5), transparent 60%),
+      linear-gradient(180deg, rgba(0,0,0,.012), rgba(0,0,0,0) 30%);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  .wrap{max-width:680px; margin:0 auto; padding:28px 20px 64px;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:.22em;
+    text-transform:uppercase; color:var(--ink-soft); font-weight:500;
+  }
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  button:focus-visible, .opt:focus-visible{outline:2.5px solid var(--indigo); outline-offset:3px;}
+
+  /* ---------- screens ---------- */
+  .screen{display:none; animation:rise .42s cubic-bezier(.2,.7,.2,1) both;}
+  .screen.on{display:block;}
+  @keyframes rise{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+
+  /* ---------- start ---------- */
+  .brandmark{display:flex; align-items:baseline; gap:12px; margin-bottom:6px;}
+  .logo{
+    font-family:'Instrument Serif',serif; font-size:clamp(56px,13vw,104px);
+    line-height:.86; letter-spacing:-.01em; color:var(--ink);
+  }
+  .logo .dot{color:var(--indigo);}
+  .lede{
+    font-family:'Instrument Serif',serif; font-style:italic;
+    font-size:clamp(21px,4.4vw,28px); color:var(--ink-soft); margin:14px 0 0;
+    line-height:1.32; max-width:46ch;
+  }
+  .start-meta{
+    margin-top:26px; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    display:grid; grid-template-columns:repeat(3,1fr); gap:0;
+  }
+  .start-meta div{padding:16px 4px; text-align:center; border-right:1px solid var(--line);}
+  .start-meta div:last-child{border-right:none;}
+  .start-meta b{font-family:'Instrument Serif',serif; font-size:34px; display:block; line-height:1;}
+  .start-meta span{font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-soft);}
+
+  .note{font-size:14px; color:var(--ink-soft); margin:22px 0 4px; max-width:54ch;}
+
+  .toggle-row{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:15px 18px; margin-top:18px;
+    background:var(--paper-2); border:1px solid var(--line); border-radius:14px;
+  }
+  .toggle-row .tl b{font-size:15px; font-weight:600;}
+  .toggle-row .tl p{margin:2px 0 0; font-size:12.5px; color:var(--ink-soft);}
+  .switch{position:relative; width:52px; height:30px; flex:0 0 auto;}
+  .switch input{opacity:0; width:100%; height:100%; margin:0; cursor:pointer;}
+  .slider{position:absolute; inset:0; background:var(--line-2); border-radius:30px; transition:background .2s;}
+  .slider::after{content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; background:#fff; border-radius:50%; transition:transform .22s cubic-bezier(.3,1.4,.5,1); box-shadow:0 1px 3px rgba(0,0,0,.25);}
+  .switch input:checked + .slider{background:var(--indigo);}
+  .switch input:checked + .slider::after{transform:translateX(22px);}
+  .switch input:focus-visible + .slider{outline:2.5px solid var(--indigo); outline-offset:2px;}
+
+  .btn-primary{
+    display:inline-flex; align-items:center; gap:12px; margin-top:26px;
+    background:var(--indigo); color:#fff; font-weight:600; font-size:16px;
+    padding:16px 28px; border-radius:14px; box-shadow:var(--shadow);
+    transition:transform .12s ease, background .2s;
+  }
+  .btn-primary:hover{background:var(--indigo-deep); transform:translateY(-1px);}
+  .btn-primary:active{transform:translateY(0);}
+  .btn-primary .arrow{font-family:'IBM Plex Mono',monospace; font-size:18px;}
+
+  .credit{margin-top:34px; font-size:11.5px; color:var(--ink-soft); line-height:1.55; max-width:60ch;}
+  .credit a{color:var(--indigo);}
+
+  /* ---------- quiz header ---------- */
+  .qhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+  .counter{font-family:'IBM Plex Mono',monospace; font-size:13px; letter-spacing:.12em; color:var(--ink-soft);}
+  .counter b{color:var(--ink); font-weight:600;}
+  .score-live{font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--ink-soft);}
+  .score-live b{color:var(--green); font-weight:600;}
+  .pbar{height:5px; background:var(--line); border-radius:5px; overflow:hidden; margin:6px 0 4px;}
+  .pbar i{display:block; height:100%; background:var(--indigo); border-radius:5px; transition:width .35s cubic-bezier(.2,.7,.2,1);}
+  .timer{height:3px; background:transparent; border-radius:4px; overflow:hidden; margin-bottom:22px;}
+  .timer i{display:block; height:100%; background:var(--gold); width:100%;}
+  .timer.run i{transition:width linear;}
+  .timer.danger i{background:var(--rust);}
+
+  /* ---------- the word ---------- */
+  .card{
+    background:var(--paper-2); border:1px solid var(--line); border-radius:20px;
+    padding:30px 26px 12px; box-shadow:var(--shadow); margin-bottom:18px;
+  }
+  .word-label{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--gold-deep); margin-bottom:6px;}
+  .word{
+    font-family:'Instrument Serif',serif; font-size:clamp(46px,11vw,76px);
+    line-height:1; letter-spacing:-.01em; color:var(--ink); word-break:break-word;
+  }
+  .word-hint{font-family:'Instrument Serif',serif; font-style:italic; font-size:18px; color:var(--ink-soft); margin-top:10px; min-height:1px;}
+
+  /* ---------- options ---------- */
+  .opts{display:flex; flex-direction:column; gap:10px;}
+  .opt{
+    display:flex; align-items:flex-start; gap:14px; text-align:left; width:100%;
+    background:var(--paper-2); border:1.5px solid var(--line); border-radius:13px;
+    padding:14px 16px; font-size:16px; color:var(--ink);
+    transition:border-color .15s, background .15s, transform .08s;
+  }
+  .opt:hover:not(:disabled){border-color:var(--line-2); background:#fff;}
+  .opt:active:not(:disabled){transform:scale(.995);}
+  .opt .key{
+    font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:13px;
+    flex:0 0 auto; width:26px; height:26px; border-radius:7px; margin-top:1px;
+    display:grid; place-items:center; background:var(--paper); color:var(--ink-soft);
+    border:1px solid var(--line); transition:all .15s;
+  }
+  .opt .txt{flex:1; padding-top:2px;}
+  .opt:disabled{cursor:default;}
+  .opt.correct{border-color:var(--green); background:var(--green-soft);}
+  .opt.correct .key{background:var(--green); color:#fff; border-color:var(--green);}
+  .opt.wrong{border-color:var(--rust); background:var(--rust-soft);}
+  .opt.wrong .key{background:var(--rust); color:#fff; border-color:var(--rust);}
+  .opt .mark{margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:600; align-self:center; opacity:0; transition:opacity .2s;}
+  .opt.correct .mark{opacity:1; color:var(--green);}
+  .opt.wrong .mark{opacity:1; color:var(--rust);}
+
+  .feedback{
+    margin-top:18px; min-height:1px; font-size:14.5px; color:var(--ink-soft);
+    border-left:3px solid var(--line); padding:2px 0 2px 14px; line-height:1.55;
+    opacity:0; transition:opacity .25s;
+  }
+  .feedback.show{opacity:1;}
+  .feedback.show.ok{border-color:var(--green);}
+  .feedback.show.no{border-color:var(--rust);}
+  .feedback b{color:var(--ink); font-weight:600;}
+
+  .next-row{display:flex; justify-content:flex-end; margin-top:20px; min-height:54px;}
+  .btn-next{
+    background:var(--ink); color:var(--paper); font-weight:600; font-size:15px;
+    padding:13px 24px; border-radius:12px; display:inline-flex; gap:10px; align-items:center;
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .12s, background .2s;
+  }
+  .btn-next.show{opacity:1; pointer-events:auto;}
+  .btn-next:hover{background:#000; transform:translateY(-1px);}
+
+  /* ---------- result ---------- */
+  .result-head{text-align:center; padding-top:8px;}
+  .seal{position:relative; width:230px; height:230px; margin:6px auto 4px;}
+  .seal svg{position:absolute; inset:0; width:100%; height:100%;}
+  .seal-inner{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;}
+  .seal-score{font-family:'Instrument Serif',serif; font-size:64px; line-height:.9; color:var(--ink);}
+  .seal-score small{font-size:26px; color:var(--ink-soft);}
+  .seal-pct{font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:.18em; color:var(--gold-deep); margin-top:4px;}
+  .tier{
+    font-family:'Instrument Serif',serif; font-size:clamp(36px,8vw,52px);
+    margin:10px 0 0; line-height:1; color:var(--indigo);
+  }
+  .tier-line{font-size:15.5px; color:var(--ink-soft); margin:12px auto 0; max-width:42ch;}
+
+  .review-h{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--ink-soft); margin:38px 0 14px; padding-bottom:10px; border-bottom:1px solid var(--line);
+  }
+  .rev-item{padding:13px 0; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:baseline;}
+  .rev-w{font-family:'Instrument Serif',serif; font-size:23px; flex:0 0 auto; min-width:34%;}
+  .rev-d{font-size:14px; color:var(--ink-soft);}
+  .rev-d b{color:var(--ink); font-weight:600;}
+  .all-right{font-size:15px; color:var(--green); font-weight:500; padding:6px 0;}
+  .result-actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:32px;}
+  .btn-ghost{
+    background:var(--paper-2); border:1.5px solid var(--line-2); color:var(--ink);
+    font-weight:600; font-size:15px; padding:14px 24px; border-radius:13px; transition:background .15s, border-color .15s;
+  }
+  .btn-ghost:hover{background:#fff; border-color:var(--ink-soft);}
+
+  @media (max-width:480px){
+    .rev-item{flex-direction:column; gap:3px;}
+    .rev-w{min-width:0;}
+    .start-meta b{font-size:28px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s !important; transition-duration:.001s !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ START ============ -->
+  <section class="screen on" id="screen-start">
+    <p class="eyebrow">Ordförståelse · högskoleprovets ORD-del</p>
+    <div class="brandmark">
+      <h1 class="logo">ORDPROVET<span class="dot">.</span></h1>
+    </div>
+    <p class="lede">Fyrtio ord ur det formella, akademiska och lätt dammiga svenska ordförrådet. Ett ord — fem betydelser. Bara en stämmer.</p>
+
+    <div class="start-meta">
+      <div><b>40</b><span>Frågor</span></div>
+      <div><b>5</b><span>Alternativ</span></div>
+      <div><b>18 s</b><span>Per ord*</span></div>
+    </div>
+
+    <p class="note">Orden är hämtade från det slags vokabulär som återkommer i ORD-delen — äldre ord, lånord och facktermer. Varje omgång lottar fram 40 ord ur en större pool och blandar alternativen, så två försök blir aldrig identiska.</p>
+
+    <div class="toggle-row">
+      <div class="tl">
+        <b>Tidspress</b>
+        <p>18 sekunder per ord, precis som på riktigt. Hinner du inte räknas ordet som fel.</p>
+      </div>
+      <label class="switch"><input type="checkbox" id="opt-timer"><span class="slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div class="tl">
+        <b>Visa facit direkt</b>
+        <p>Rätt svar markeras efter varje fråga. Stäng av för en mer provlik känsla.</p>
+      </div>
+      <label class="switch"><input type="checkbox" id="opt-instant" checked><span class="slider"></span></label>
+    </div>
+
+    <button class="btn-primary" id="btn-start">Börja provet <span class="arrow">→</span></button>
+
+    <p class="credit">*Rekommenderad tid i den riktiga ORD-delen är ca 18 sekunder per uppgift. Det här är en fristående övningsquiz och inte ett officiellt högskoleprov. De rätta betydelserna och svarsalternativen är egenformulerade.</p>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="screen" id="screen-quiz">
+    <div class="qhead">
+      <span class="counter">FRÅGA <b id="q-now">01</b> / <span id="q-tot">40</span></span>
+      <span class="score-live">Rätt: <b id="q-score">0</b></span>
+    </div>
+    <div class="pbar"><i id="pbar-fill" style="width:0%"></i></div>
+    <div class="timer" id="timer"><i id="timer-fill"></i></div>
+
+    <div class="card">
+      <p class="word-label">Vad betyder</p>
+      <div class="word" id="q-word">—</div>
+      <p class="word-hint" id="q-hint"></p>
+    </div>
+
+    <div class="opts" id="q-opts"></div>
+
+    <div class="feedback" id="q-feedback"></div>
+
+    <div class="next-row">
+      <button class="btn-next" id="btn-next">Nästa <span class="mono">→</span></button>
+    </div>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section class="screen" id="screen-result">
+    <div class="result-head">
+      <p class="eyebrow">Ditt betyg</p>
+      <div class="seal">
+        <svg viewBox="0 0 230 230" aria-hidden="true">
+          <circle cx="115" cy="115" r="106" fill="none" stroke="var(--gold)" stroke-width="2"/>
+          <circle cx="115" cy="115" r="98" fill="none" stroke="var(--gold)" stroke-width="1" stroke-dasharray="2 5"/>
+          <circle cx="115" cy="115" r="88" fill="var(--paper-2)" stroke="var(--line)" stroke-width="1"/>
+        </svg>
+        <div class="seal-inner">
+          <div class="seal-score"><span id="r-correct">0</span><small>/<span id="r-total">40</span></small></div>
+          <div class="seal-pct" id="r-pct">0 %</div>
+        </div>
+      </div>
+      <h2 class="tier" id="r-tier">—</h2>
+      <p class="tier-line" id="r-line"></p>
+    </div>
+
+    <div id="r-review"></div>
+
+    <div class="result-actions">
+      <button class="btn-primary" id="btn-again" style="margin-top:0;">Gör om med nya ord <span class="arrow">↻</span></button>
+      <button class="btn-ghost" id="btn-home">Till startsidan</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ---------------- ordpool: 52 högskoleprovsliknande ord ---------------- */
+/* w = ord, d = rätt betydelse, x = distraktorer, n = liten not till facit */
+const POOL = [
+  {w:"lidelse", d:"stark känsla; passion", x:["likgiltighet","medlidande","djup sorg","seg uthållighet"], n:"Det ord som historiskt fällt flest provdeltagare."},
+  {w:"enahanda", d:"enformig och monoton", x:["mångsidig","överdriven","tvehågsen","gemensam"]},
+  {w:"chimär", d:"inbillning; orealistisk föreställning", x:["tydlig förebild","blandning av metaller","återkommande mardröm","hemlig pakt"]},
+  {w:"stipulera", d:"föreskriva som villkor; fastställa", x:["gissa vilt","kraftigt överdriva","ifrågasätta","kort sammanfatta"]},
+  {w:"allusion", d:"anspelning; antydan", x:["synvilla","högtidligt tal","plötslig insikt","falskt påstående"]},
+  {w:"maxim", d:"kort levnadsregel eller grundsats", x:["högsta möjliga värde","stökig folksamling","ironisk gliring","gammal ovana"]},
+  {w:"freda sig", d:"värja sig; skydda sig", x:["be om ursäkt","sluta fred","dra sig undan","ta ledigt"]},
+  {w:"kavalkad", d:"lång rad eller följd", x:["ryttarstaty","bullrig fest","snabb reträtt","militär rang"]},
+  {w:"hävd", d:"gammal sed; urminnes bruk", x:["plötslig omsvängning","juridiskt klagomål","högt anseende","brant stigning"]},
+  {w:"patina", d:"åldrad yta som uppstått med tiden", x:["tunn isbeläggning","inövad rörelse","kryddstark gryta","broderad kant"]},
+  {w:"förorättad", d:"kränkt; orättvist behandlad", x:["positivt överraskad","smickrad","uttråkad","förvirrad"]},
+  {w:"solvent", d:"betalningsför; kreditvärdig", x:["upplöslig i vatten","ytterst sparsam","nyligen skild","kraftigt berusad"]},
+  {w:"förgäta", d:"glömma", x:["förlåta","försumma","överge","förneka"]},
+  {w:"gängse", d:"allmänt rådande; vanlig", x:["föråldrad","strängt förbjuden","helt tillfällig","starkt överdriven"]},
+  {w:"tarvlig", d:"simpel och smaklös; ringa", x:["storslagen","läcker","blygsam men prydlig","brådskande"]},
+  {w:"nesa", d:"skam; vanära", x:["plötslig nyck","näsvishet","trångmål","stor lättnad"]},
+  {w:"obstinat", d:"envis och motsträvig", x:["lättpåverkad","överdrivet noggrann","sjukligt rädd","ständigt frånvarande"]},
+  {w:"lakonisk", d:"kortfattad och fåordig", x:["omständlig och vidlyftig","insmickrande","nedlåtande","högtravande"]},
+  {w:"frenesi", d:"häftig iver; vild hänförelse", x:["lugn eftertanke","bottenlös tristess","måttlig oro","iskall beräkning"]},
+  {w:"vämjelse", d:"avsky; äckel", x:["förtjusning","brinnande nyfikenhet","stilla vemod","ödmjukhet"]},
+  {w:"försitta", d:"försumma att utnyttja; gå miste om", x:["sitta länge kvar","ockupera","överbelasta","fördröja med flit"]},
+  {w:"dryfta", d:"diskutera; behandla en fråga", x:["vädra ut","starkt betvivla","kraftigt överdriva","viska om"]},
+  {w:"menlös", d:"harmlös; även enfaldig", x:["djupt meningsfull","hatfull","tvärsäker","tankspridd"]},
+  {w:"spörsmål", d:"fråga; problemställning", x:["ryktesspridning","kort paus","grov anklagelse","muntlig examen"]},
+  {w:"försmädlig", d:"hånfull; gäckande", x:["smickrande","klumpig","sorgsen","ödmjuk"]},
+  {w:"tvedräkt", d:"split; oenighet", x:["full enighet","ren tvekan","dubbelarbete","tvångströja"]},
+  {w:"idog", d:"flitig och ihärdig", x:["lat","nyckfull","godtrogen","högröstad"]},
+  {w:"knapphändig", d:"sparsam och otillräcklig", x:["överdrivet utförlig","snabbt utförd","väl tilltagen","svårläst"]},
+  {w:"sirlig", d:"prydlig och elegant", x:["klumpig","storväxt","sträng","matt och glanslös"]},
+  {w:"avoghet", d:"fientlighet; motvilja", x:["välvilja","likgiltighet","nyfikenhet","blygsel"]},
+  {w:"vederhäftig", d:"pålitlig och trovärdig", x:["vidskeplig","överdriven","lättsinnig","svårbegriplig"]},
+  {w:"snöplig", d:"pinsamt misslyckad", x:["oväntat lyckad","bråd och hastig","iskall","löjligt enkel"]},
+  {w:"genljuda", d:"eka; återskalla", x:["plötsligt tystna","lysa starkt","vibrera svagt","upprepa envist"]},
+  {w:"ringakta", d:"förakta; se ner på", x:["djupt beundra","underskatta storleken","ringa upp","kringgå"]},
+  {w:"otymplig", d:"klumpig och svårhanterlig", x:["ömtålig","fjäderlätt","ljudlös","genomskinlig"]},
+  {w:"förkovra sig", d:"utveckla sina kunskaper; lära mer", x:["vila ut","skryta","bli förmögen","dra sig undan"]},
+  {w:"perifer", d:"som ligger i utkanten; oväsentlig", x:["central och viktig","cirkelrund","ständigt återkommande","mycket exakt"]},
+  {w:"konvalescens", d:"tillfrisknande efter sjukdom", x:["lyckligt sammanträffande","ömsesidig pakt","långsam försämring","kraftig sammandragning"]},
+  {w:"tillstymmelse", d:"minsta antydan eller spår", x:["tydligt bevis","rejäl mängd","plötslig början","envis upprepning"]},
+  {w:"ymnig", d:"riklig; överflödande", x:["knapp","precis lagom","sällsynt","jämnt fördelad"]},
+  {w:"nonchalans", d:"likgiltighet; vårdslöshet", x:["överdriven omsorg","förfinad elegans","strikt punktlighet","varm vänlighet"]},
+  {w:"veritabel", d:"verklig och riktig (förstärkande)", x:["påhittad","tvivelaktig","ungefärlig","nyss uppfunnen"]},
+  {w:"blasé", d:"likgiltig av övermättnad; utleda", x:["het av entusiasm","barnsligt nyfiken","lättskrämd","godtrogen"]},
+  {w:"ta anstöt", d:"bli förargad eller stött", x:["ta sats inför ett hopp","ta initiativ","bli smickrad","tappa tråden"]},
+  {w:"förlöjliga", d:"göra till åtlöje; driva med", x:["hylla","ivrigt försvara","förstora upp","förenkla"]},
+  {w:"munter", d:"glad och uppsluppen", x:["tystlåten","sträng","utmattad","ängslig"]},
+  {w:"obeveklig", d:"hård och omedgörlig; viker sig inte", x:["lätt att övertala","obeslutsam","eftergiven","flyktig"]},
+  {w:"vidlyftig", d:"omständlig och utbroderad", x:["kort och kärnfull","ytterst noggrann","blygsam","helt nyskapande"]},
+  {w:"nitisk", d:"ivrig och plikttrogen", x:["likgiltig","avundsjuk","ständigt tvivlande","slarvig"]},
+  {w:"beivra", d:"ingripa mot och bestraffa", x:["uppmuntra","tyst tillåta","helt förbise","skjuta upp"]},
+  {w:"omsider", d:"till slut; efter lång tid", x:["genast","aldrig","för säkerhets skull","av en ren slump"]},
+  {w:"fördragsam", d:"tålig och överseende", x:["lättretad","stridslysten","misstänksam","högmodig"]}
+];
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+function shuffle(a){a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;}
+const KEYS = ["A","B","C","D","E"];
+
+/* ---------------- state ---------------- */
+let game = null;
+let timerId = null;
+
+/* ---------------- screen control ---------------- */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  $(id).classList.add('on');
+  window.scrollTo({top:0, behavior:'instant' in window ? 'instant' : 'auto'});
+}
+
+/* ---------------- start ---------------- */
+$('btn-start').addEventListener('click', startGame);
+$('btn-again').addEventListener('click', startGame);
+$('btn-home').addEventListener('click', ()=>{ stopTimer(); show('screen-start'); });
+
+function startGame(){
+  const picked = shuffle(POOL).slice(0,40).map(item=>{
+    const correct = {text:item.d, ok:true};
+    const opts = shuffle([correct, ...item.x.map(t=>({text:t, ok:false}))]);
+    return {word:item.w, note:item.n||null, opts, answered:false, gotIt:false};
+  });
+  game = {
+    q: picked,
+    i: 0,
+    score: 0,
+    timed: $('opt-timer').checked,
+    instant: $('opt-instant').checked
+  };
+  $('q-tot').textContent = '40';
+  $('r-total').textContent = '40';
+  show('screen-quiz');
+  render();
+}
+
+/* ---------------- render a question ---------------- */
+function render(){
+  stopTimer();
+  const g = game, q = g.q[g.i];
+  $('q-now').textContent = String(g.i+1).padStart(2,'0');
+  $('q-score').textContent = g.score;
+  $('pbar-fill').style.width = ((g.i)/g.q.length*100) + '%';
+  $('q-word').textContent = q.word;
+  $('q-hint').textContent = '';
+
+  // feedback + next reset
+  const fb = $('q-feedback'); fb.className='feedback'; fb.innerHTML='';
+  $('btn-next').classList.remove('show');
+  $('btn-next').textContent = (g.i === g.q.length-1) ? 'Visa betyg' : 'Nästa →';
+
+  // options
+  const box = $('q-opts'); box.innerHTML='';
+  q.opts.forEach((o,idx)=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.innerHTML = `<span class="key">${KEYS[idx]}</span><span class="txt">${o.text}</span><span class="mark"></span>`;
+    b.addEventListener('click', ()=>choose(idx));
+    box.appendChild(b);
+  });
+
+  // timer
+  const t=$('timer'), tf=$('timer-fill');
+  t.classList.remove('run','danger'); tf.style.transition='none'; tf.style.width='100%';
+  if(g.timed){
+    // start countdown
+    requestAnimationFrame(()=>{
+      t.classList.add('run');
+      tf.style.transition='width 18s linear';
+      tf.style.width='0%';
+    });
+    // danger color near the end
+    setTimeout(()=>{ if(!q.answered) t.classList.add('danger'); }, 13000);
+    timerId = setTimeout(()=>{ if(!q.answered) choose(-1, true); }, 18000);
+  } else {
+    tf.style.width='0%';
+  }
+}
+
+function stopTimer(){
+  if(timerId){ clearTimeout(timerId); timerId=null; }
+  const tf=$('timer-fill'); const cur=getComputedStyle(tf).width;
+  tf.style.transition='none'; tf.style.width=cur;
+}
+
+/* ---------------- answering ---------------- */
+function choose(idx, timeout){
+  const g=game, q=g.q[g.i];
+  if(q.answered) return;
+  q.answered=true;
+  stopTimer();
+  $('timer').classList.remove('run');
+
+  const buttons = Array.from($('q-opts').children);
+  const correctIdx = q.opts.findIndex(o=>o.ok);
+  const isCorrect = idx===correctIdx;
+  q.gotIt = isCorrect;
+  if(isCorrect){ g.score++; $('q-score').textContent=g.score; }
+
+  buttons.forEach((b,bi)=>{
+    b.disabled=true;
+    const mark=b.querySelector('.mark');
+    if(g.instant){
+      if(bi===correctIdx){ b.classList.add('correct'); mark.textContent='RÄTT'; }
+      else if(bi===idx){ b.classList.add('wrong'); mark.textContent='FEL'; }
+    } else {
+      // provlikt: markera bara det egna valet neutralt, inget facit
+      if(bi===idx){ b.style.borderColor='var(--indigo)'; b.querySelector('.key').style.background='var(--indigo)'; b.querySelector('.key').style.color='#fff'; b.querySelector('.key').style.borderColor='var(--indigo)'; }
+    }
+  });
+
+  // feedback text
+  const fb=$('q-feedback');
+  if(g.instant){
+    if(timeout){
+      fb.className='feedback show no';
+      fb.innerHTML = `<b>Tiden tog slut.</b> ${q.word} betyder <b>${q.opts[correctIdx].text}</b>.` + (q.note?` ${q.note}`:'');
+    } else if(isCorrect){
+      fb.className='feedback show ok';
+      fb.innerHTML = `<b>Rätt!</b> ${q.word} betyder <b>${q.opts[correctIdx].text}</b>.` + (q.note?` ${q.note}`:'');
+    } else {
+      fb.className='feedback show no';
+      fb.innerHTML = `<b>Inte riktigt.</b> ${q.word} betyder <b>${q.opts[correctIdx].text}</b>.` + (q.note?` ${q.note}`:'');
+    }
+  } else {
+    fb.className='feedback show';
+    fb.innerHTML = timeout ? `<b>Tiden tog slut.</b> Svaret räknas som obesvarat. Facit visas i slutet.` : `Svar registrerat. Facit visas i slutet.`;
+  }
+
+  $('btn-next').classList.add('show');
+  $('btn-next').focus();
+}
+
+/* ---------------- next ---------------- */
+$('btn-next').addEventListener('click', goNext);
+function goNext(){
+  const g=game;
+  if(g.i < g.q.length-1){ g.i++; render(); }
+  else finish();
+}
+
+/* ---------------- result ---------------- */
+const TIERS = [
+  {min:37, name:"Ordmästare", line:"Lysande. Det här är professorsnivå — ditt ordförråd skulle få en korsordsmakare att svettas."},
+  {min:32, name:"Lärd",       line:"Mycket starkt. Du rör dig hemtamt bland lånord och ålderdomliga uttryck."},
+  {min:27, name:"Beläst",     line:"Riktigt bra. Du har en bred och säker grund att stå på inför ORD-delen."},
+  {min:21, name:"Godkänt",    line:"Godkänt och stabilt. Lite riktad träning på de knepigare orden lyfter dig snabbt."},
+  {min:14, name:"På god väg", line:"Du är på gång. Samla de ord du missade i en egen lista och nöt på dem."},
+  {min:0,  name:"Nybörjare",  line:"Alla börjar någonstans. Läs facit nedan, gör om provet — det fastnar fortare än du tror."}
+];
+
+function finish(){
+  stopTimer();
+  const g=game, total=g.q.length, correct=g.score;
+  const pct=Math.round(correct/total*100);
+  $('pbar-fill').style.width='100%';
+  $('r-correct').textContent=correct;
+  $('r-pct').textContent=pct+' %';
+  const tier=TIERS.find(t=>correct>=t.min);
+  $('r-tier').textContent=tier.name;
+  $('r-line').textContent=tier.line;
+
+  // review of missed words
+  const missed=g.q.filter(q=>!q.gotIt);
+  const rv=$('r-review'); rv.innerHTML='';
+  if(missed.length===0){
+    rv.innerHTML = `<p class="review-h">Facit</p><p class="all-right">Inte ett enda fel — det finns inget att repetera. Imponerande.</p>`;
+  } else {
+    let html=`<p class="review-h">Ord att repetera · ${missed.length} st</p>`;
+    missed.forEach(q=>{
+      const corr=q.opts.find(o=>o.ok).text;
+      html+=`<div class="rev-item"><span class="rev-w">${q.word}</span><span class="rev-d"><b>${corr}</b>${q.note?` — ${q.note}`:''}</span></div>`;
+    });
+    rv.innerHTML=html;
+  }
+  show('screen-result');
+}
+
+/* ---------------- keyboard ---------------- */
+document.addEventListener('keydown', e=>{
+  if(!$('screen-quiz').classList.contains('on')) return;
+  const g=game; if(!g) return;
+  const q=g.q[g.i];
+  const k=e.key.toLowerCase();
+  if(!q.answered){
+    const map={'1':0,'a':0,'2':1,'b':1,'3':2,'c':2,'4':3,'d':3,'5':4,'e':4};
+    if(k in map){ e.preventDefault(); choose(map[k]); }
+  } else if(e.key==='Enter' || k===' '){
+    e.preventDefault(); goNext();
+  }
+});
+</script>
+</body>
+</html>
